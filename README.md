@@ -7,6 +7,10 @@ A simple C# .Net Application to monitor different metrics on the current system.
 Enter in Terminal:
 
 ```bash
+# To build the project
+dotnet build
+
+# To create the executable
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
