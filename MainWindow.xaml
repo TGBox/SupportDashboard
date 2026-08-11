@@ -22,7 +22,21 @@
             <TextBlock Text="Kunden System-Dashboard" FontSize="24" FontWeight="Bold" DockPanel.Dock="Left"/>
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                 <TextBlock Text="Dark Mode" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <ToggleButton Click="ToggleTheme_Click" Style="{StaticResource MaterialDesignSwitchToggleButton}"/>
+                <ToggleButton Click="ToggleTheme_Click" Width="44" Height="24" Cursor="Hand">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border x:Name="border" CornerRadius="12" Background="#B0BEC5">
+                                <Ellipse x:Name="ellipse" Width="20" Height="20" Fill="White" HorizontalAlignment="Left" Margin="2,0,2,0"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="border" Property="Background" Value="#2196F3"/>
+                                    <Setter TargetName="ellipse" Property="HorizontalAlignment" Value="Right"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
             </StackPanel>
         </DockPanel>
 
