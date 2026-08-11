@@ -1,0 +1,83 @@
+﻿<Window x:Class="SupportDashboard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        TextElement.FontWeight="Regular"
+        TextElement.FontSize="14"
+        Background="{DynamicResource MaterialDesignPaper}"
+        FontFamily="{materialDesign:MaterialDesignFont}"
+        Title="Support Dashboard" Height="750" Width="1050">
+    
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header & Dark Mode Schalter -->
+        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,15">
+            <TextBlock Text="Kunden System-Dashboard" FontSize="24" FontWeight="Bold" DockPanel.Dock="Left"/>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <TextBlock Text="Dark Mode" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <ToggleButton Click="ToggleTheme_Click" Style="{StaticResource MaterialDesignSwitchToggleButton}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Obere Metriken -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1*"/>
+                <ColumnDefinition Width="1*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Linke Seite: Infos -->
+            <materialDesign:Card Grid.Column="0" Margin="0,0,10,10" Padding="15">
+                <StackPanel>
+                    <TextBlock Text="System &amp; OS" FontWeight="Bold" Margin="0,0,0,5"/>
+                    <TextBlock x:Name="TxtOs" Text="OS: Lade..."/>
+                    <TextBlock x:Name="TxtUptime" Text="Uptime: Lade..."/>
+                    <TextBlock x:Name="TxtHost" Text="Hostname: Lade..."/>
+                    <TextBlock x:Name="TxtUpdate" Text="Letztes Windows Update: Lade..." Margin="0,0,0,10"/>
+                    
+                    <TextBlock Text="Ressourcen &amp; Nutzer" FontWeight="Bold" Margin="0,0,0,5"/>
+                    <TextBlock x:Name="TxtStorage" Text="Speicherplatz (C:): Lade..."/>
+                    <TextBlock x:Name="TxtUser" Text="Nutzer: Lade..."/>
+                    <TextBlock x:Name="TxtAdmin" Text="Admin-Rechte: Lade..." Margin="0,0,0,10"/>
+                    
+                    <TextBlock Text="Netzwerk &amp; Sicherheit" FontWeight="Bold" Margin="0,0,0,5"/>
+                    <TextBlock x:Name="TxtLocalIp" Text="Lokale IP: Lade..."/>
+                    <TextBlock x:Name="TxtWanIp" Text="Öffentliche IP: Lade..."/>
+                    <TextBlock x:Name="TxtPing" Text="Ping (8.8.8.8): Lade..."/>
+                    <TextBlock x:Name="TxtAv" Text="Antivirus: Lade..."/>
+
+                    <TextBlock x:Name="TxtHelloCloud" Text="HelloCloud.exe: Lade..." Margin="0,15,0,0" FontWeight="Bold"/>
+                </StackPanel>
+            </materialDesign:Card>
+
+            <!-- Rechte Seite: Graphen -->
+            <materialDesign:Card Grid.Column="1" Margin="10,0,0,10" Padding="15">
+                <StackPanel>
+                    <TextBlock x:Name="TxtRamCpu" Text="Auslastung: RAM &amp; CPU" FontWeight="Bold"/>
+                    <lvc:CartesianChart Series="{Binding ResourceSeries}" Height="150" Margin="0,5,0,15"/>
+
+                    <TextBlock x:Name="TxtNetGraph" Text="Netzwerk Download (MBit/s)" FontWeight="Bold"/>
+                    <lvc:CartesianChart Series="{Binding NetworkSeries}" Height="150" Margin="0,5,0,10"/>
+                </StackPanel>
+            </materialDesign:Card>
+        </Grid>
+
+        <!-- Unterer Bereich: Peripherie -->
+        <materialDesign:Card Grid.Row="2" Margin="0,10,0,0" Padding="15" VerticalAlignment="Stretch">
+            <DockPanel>
+                <TextBlock Text="Peripherie (Scanner, Drucker, Kartenleser)" FontWeight="Bold" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+                <Grid>
+                    <DataGrid x:Name="GridDevices" AutoGenerateColumns="True" IsReadOnly="True" Background="Transparent"/>
+                    <TextBlock x:Name="TxtNoDevices" Text="Keine Geräte gefunden" Foreground="Gray" FontStyle="Italic" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+            </DockPanel>
+        </materialDesign:Card>
+    </Grid>
+</Window>
