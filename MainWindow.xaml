@@ -1,4 +1,4 @@
-﻿<Window x:Class="SupportDashboard.MainWindow"
+<Window x:Class="SupportDashboard.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
@@ -8,11 +8,10 @@
         TextElement.FontSize="14"
         Background="{DynamicResource MaterialDesignPaper}"
         FontFamily="{materialDesign:MaterialDesignFont}"
-        Title="Support Dashboard" Height="750" Width="1050">
-    
+        Title="Support Dashboard" Height="800" Width="1100">
+
     <Grid Margin="15">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
@@ -40,58 +39,135 @@
             </StackPanel>
         </DockPanel>
 
-        <!-- Obere Metriken -->
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1*"/>
-                <ColumnDefinition Width="1*"/>
-            </Grid.ColumnDefinitions>
+        <!-- Haupt-Tab-Steuerung -->
+        <TabControl Grid.Row="1">
+            <!-- TAB 1: System-Übersicht & Metriken -->
+            <TabItem Header="System &amp; Übersicht">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*"/>
+                        <ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
 
-            <!-- Linke Seite: Infos -->
-            <materialDesign:Card Grid.Column="0" Margin="0,0,10,10" Padding="15">
-                <StackPanel>
-                    <TextBlock Text="System &amp; OS" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <TextBlock x:Name="TxtOs" Text="OS: Lade..."/>
-                    <TextBlock x:Name="TxtUptime" Text="Uptime: Lade..."/>
-                    <TextBlock x:Name="TxtHost" Text="Hostname: Lade..."/>
-                    <TextBlock x:Name="TxtUpdate" Text="Letztes Windows Update: Lade..." Margin="0,0,0,10"/>
-                    
-                    <TextBlock Text="Ressourcen &amp; Nutzer" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <TextBlock x:Name="TxtStorage" Text="Speicherplatz (C:): Lade..."/>
-                    <TextBlock x:Name="TxtUser" Text="Nutzer: Lade..."/>
-                    <TextBlock x:Name="TxtAdmin" Text="Admin-Rechte: Lade..." Margin="0,0,0,10"/>
-                    
-                    <TextBlock Text="Netzwerk &amp; Sicherheit" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <TextBlock x:Name="TxtLocalIp" Text="Lokale IP: Lade..."/>
-                    <TextBlock x:Name="TxtWanIp" Text="Öffentliche IP: Lade..."/>
-                    <TextBlock x:Name="TxtPing" Text="Ping (8.8.8.8): Lade..."/>
-                    <TextBlock x:Name="TxtAv" Text="Antivirus: Lade..."/>
+                    <!-- Linke Seite: System-Infos -->
+                    <materialDesign:Card Grid.Column="0" Margin="0,0,10,0" Padding="15">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="System &amp; OS" FontWeight="Bold" Margin="0,0,0,5" FontSize="16"/>
+                                <TextBlock x:Name="TxtOs" Text="OS: Lade..."/>
+                                <TextBlock x:Name="TxtUptime" Text="Uptime: Lade..."/>
+                                <TextBlock x:Name="TxtHost" Text="Hostname: Lade..."/>
+                                <TextBlock x:Name="TxtUpdate" Text="Letztes Windows Update: Lade..." Margin="0,0,0,12"/>
 
-                    <TextBlock x:Name="TxtHelloCloud" Text="HelloCloud.exe: Lade..." Margin="0,15,0,0" FontWeight="Bold"/>
-                </StackPanel>
-            </materialDesign:Card>
+                                <TextBlock Text="Ressourcen &amp; Nutzer" FontWeight="Bold" Margin="0,0,0,5" FontSize="16"/>
+                                <TextBlock x:Name="TxtStorage" Text="Speicherplatz (C:): Lade..."/>
+                                <TextBlock x:Name="TxtUser" Text="Nutzer: Lade..."/>
+                                <TextBlock x:Name="TxtAdmin" Text="Admin-Rechte: Lade..." Margin="0,0,0,12"/>
 
-            <!-- Rechte Seite: Graphen -->
-            <materialDesign:Card Grid.Column="1" Margin="10,0,0,10" Padding="15">
-                <StackPanel>
-                    <TextBlock x:Name="TxtRamCpu" Text="Auslastung: RAM &amp; CPU" FontWeight="Bold"/>
-                    <lvc:CartesianChart Series="{Binding ResourceSeries}" Height="150" Margin="0,5,0,15"/>
+                                <TextBlock Text="Netzwerk &amp; Sicherheit" FontWeight="Bold" Margin="0,0,0,5" FontSize="16"/>
+                                <TextBlock x:Name="TxtLocalIp" Text="Lokale IP: Lade..."/>
+                                <TextBlock x:Name="TxtWanIp" Text="Öffentliche IP: Lade..."/>
+                                <TextBlock x:Name="TxtPing" Text="Ping (8.8.8.8): Lade..."/>
+                                <TextBlock x:Name="TxtAv" Text="Antivirus: Lade..." FontWeight="SemiBold"/>
+                                <TextBlock x:Name="TxtFirewall" Text="Firewall: Lade..." FontWeight="SemiBold"/>
 
-                    <TextBlock x:Name="TxtNetGraph" Text="Netzwerk Download (MBit/s)" FontWeight="Bold"/>
-                    <lvc:CartesianChart Series="{Binding NetworkSeries}" Height="150" Margin="0,5,0,10"/>
-                </StackPanel>
-            </materialDesign:Card>
-        </Grid>
+                                <TextBlock x:Name="TxtHelloCloud" Text="HelloCloud.exe: Lade..." Margin="0,15,0,0" FontWeight="Bold"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </materialDesign:Card>
 
-        <!-- Unterer Bereich: Peripherie -->
-        <materialDesign:Card Grid.Row="2" Margin="0,10,0,0" Padding="15" VerticalAlignment="Stretch">
-            <DockPanel>
-                <TextBlock Text="Peripherie (Scanner, Drucker, Kartenleser)" FontWeight="Bold" DockPanel.Dock="Top" Margin="0,0,0,10"/>
-                <Grid>
-                    <DataGrid x:Name="GridDevices" AutoGenerateColumns="True" IsReadOnly="True" Background="Transparent"/>
-                    <TextBlock x:Name="TxtNoDevices" Text="Keine Geräte gefunden" Foreground="Gray" FontStyle="Italic" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <!-- Rechte Seite: Graphen -->
+                    <materialDesign:Card Grid.Column="1" Margin="10,0,0,0" Padding="15">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtRamCpu" Text="Auslastung: RAM &amp; CPU" FontWeight="Bold"/>
+                            <lvc:CartesianChart Series="{Binding ResourceSeries}" Height="180" Margin="0,5,0,15"/>
+
+                            <TextBlock x:Name="TxtNetGraph" Text="Netzwerk Download (MBit/s)" FontWeight="Bold"/>
+                            <lvc:CartesianChart Series="{Binding NetworkSeries}" Height="180" Margin="0,5,0,10"/>
+                        </StackPanel>
+                    </materialDesign:Card>
                 </Grid>
-            </DockPanel>
-        </materialDesign:Card>
+            </TabItem>
+
+            <!-- TAB 2: Anti-Virus & Port-Sicherheit -->
+            <TabItem Header="Anti-Virus &amp; Port-Sicherheit">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="10">
+                    <StackPanel>
+                        <!-- Anti-Virus Status -->
+                        <materialDesign:Card Margin="0,0,0,15" Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="Installierte Anti-Viren-Software" FontWeight="Bold" FontSize="16" Margin="0,0,0,10"/>
+                                <DataGrid x:Name="GridAvProducts" AutoGenerateColumns="False" IsReadOnly="True" Background="Transparent" MaxHeight="150">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Software Name" Binding="{Binding Name}" Width="*"/>
+                                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="150"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock x:Name="TxtNoAv" Text="Kein Anti-Virenprogramm via WMI gefunden" Foreground="Gray" FontStyle="Italic" Visibility="Collapsed" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </materialDesign:Card>
+
+                        <!-- Firewall & Sperr-Regeln -->
+                        <materialDesign:Card Margin="0,0,0,15" Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="Windows Firewall &amp; Gesperrte Ports" FontWeight="Bold" FontSize="16" Margin="0,0,0,5"/>
+                                <TextBlock x:Name="TxtFwProfiles" Text="Firewall-Profile: Lade..." Margin="0,0,0,10"/>
+
+                                <TextBlock Text="Explizit durch Firewall gesperrte Ports / Regeln:" FontWeight="SemiBold" Margin="0,5,0,5"/>
+                                <DataGrid x:Name="GridBlockedRules" AutoGenerateColumns="False" IsReadOnly="True" Background="Transparent" MaxHeight="160">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Regelname" Binding="{Binding RuleName}" Width="2*"/>
+                                        <DataGridTextColumn Header="Richtung" Binding="{Binding Direction}" Width="100"/>
+                                        <DataGridTextColumn Header="Protokoll" Binding="{Binding Protocol}" Width="100"/>
+                                        <DataGridTextColumn Header="Gesperrte Ports" Binding="{Binding Ports}" Width="1.5*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock x:Name="TxtNoBlockedRules" Text="Keine spezifischen Port-Sperrregeln aktiv" Foreground="Gray" FontStyle="Italic" Visibility="Collapsed" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </materialDesign:Card>
+
+                        <!-- Support-Ports & Interaktive Prüfung -->
+                        <materialDesign:Card Margin="0,0,0,10" Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="Standard Support-Ports Status" FontWeight="Bold" FontSize="16" Margin="0,0,0,10"/>
+                                <DataGrid x:Name="GridStandardPorts" AutoGenerateColumns="False" IsReadOnly="True" Background="Transparent" MaxHeight="200">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Port" Binding="{Binding Port}" Width="70"/>
+                                        <DataGridTextColumn Header="Beschreibung" Binding="{Binding Description}" Width="180"/>
+                                        <DataGridTextColumn Header="Protokoll" Binding="{Binding Protocol}" Width="80"/>
+                                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="160"/>
+                                        <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <Separator Margin="0,15,0,15"/>
+
+                                <!-- Interaktive Port-Abfrage -->
+                                <TextBlock Text="Einzellnen Port auf Sperre prüfen" FontWeight="Bold" FontSize="15" Margin="0,0,0,5"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,5,0,5">
+                                    <TextBlock Text="Portnummer:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBox x:Name="TxtCheckPort" Width="100" VerticalAlignment="Center" Text="8080"/>
+                                    <Button x:Name="BtnCheckPort" Content="Port Prüfen" Click="BtnCheckPort_Click" Margin="15,0,0,0" Padding="10,2"/>
+                                </StackPanel>
+                                <TextBlock x:Name="TxtCheckPortResult" Text="Geben Sie eine Portnummer ein und klicken Sie auf 'Port Prüfen'." Margin="0,5,0,0" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </materialDesign:Card>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 3: Peripheriegeräte -->
+            <TabItem Header="Peripheriegeräte">
+                <materialDesign:Card Margin="10" Padding="15" VerticalAlignment="Stretch">
+                    <DockPanel>
+                        <TextBlock Text="Peripherie (Scanner, Drucker, Kartenleser)" FontWeight="Bold" FontSize="16" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+                        <Grid>
+                            <DataGrid x:Name="GridDevices" AutoGenerateColumns="True" IsReadOnly="True" Background="Transparent"/>
+                            <TextBlock x:Name="TxtNoDevices" Text="Keine Geräte gefunden" Foreground="Gray" FontStyle="Italic" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </DockPanel>
+                </materialDesign:Card>
+            </TabItem>
+        </TabControl>
     </Grid>
 </Window>

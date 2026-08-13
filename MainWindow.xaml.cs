@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -20,6 +20,30 @@ using MaterialDesignThemes.Wpf;
 
 namespace SupportDashboard
 {
+    public class AvInfo
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+    }
+
+    public class FirewallRuleInfo
+    {
+        public string RuleName { get; set; } = string.Empty;
+        public string Direction { get; set; } = string.Empty;
+        public string Protocol { get; set; } = string.Empty;
+        public string Ports { get; set; } = string.Empty;
+    }
+
+    public class PortStatusInfo
+    {
+        public int Port { get; set; }
+        public string Description { get; set; } = string.Empty;
+        public string Protocol { get; set; } = "TCP";
+        public string Status { get; set; } = string.Empty;
+        public string Details { get; set; } = string.Empty;
+    }
+
     public partial class MainWindow : Window
     {
         private readonly DispatcherTimer _timer;
@@ -89,17 +113,291 @@ namespace SupportDashboard
                 .FirstOrDefault(ip => ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?.ToString() ?? "Keine";
             TxtLocalIp.Text = $"Lokale IP: {localIp}";
 
-            try
-            {
-                using ManagementObjectSearcher searcher = new(@"root\SecurityCenter2", "SELECT * FROM AntivirusProduct");
-                var av = searcher.Get().Cast<ManagementBaseObject>().FirstOrDefault();
-                TxtAv.Text = $"Antivirus: {(av != null ? av["displayName"]?.ToString() : "Windows Defender / Keines")}";
-            }
-            catch { TxtAv.Text = "Antivirus: Keine WMI-Rechte"; }
+            LoadAntivirusInfo();
+            LoadFirewallAndPortInfo();
 
             TxtWanIp.Text = $"Öffentliche IP: {await GetWanIpAsync()}";
             TxtPing.Text = $"Ping (8.8.8.8): {await GetPingAsync()} ms";
             TxtUpdate.Text = $"Letztes Windows Update: {await GetLastUpdateAsync()}";
+        }
+
+        private void LoadAntivirusInfo()
+        {
+            var avList = GetInstalledAntivirus();
+
+            if (avList.Count == 0)
+            {
+                TxtAv.Text = "Antivirus: Keines erkannt";
+                TxtAv.Foreground = Brushes.Red;
+                GridAvProducts.ItemsSource = null;
+                TxtNoAv.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                GridAvProducts.ItemsSource = avList;
+                TxtNoAv.Visibility = Visibility.Collapsed;
+
+                var activeAv = avList.FirstOrDefault(a => a.IsActive);
+                if (activeAv != null)
+                {
+                    TxtAv.Text = $"Antivirus: {activeAv.Name} ({activeAv.Status})";
+                    TxtAv.Foreground = Brushes.Green;
+                }
+                else
+                {
+                    TxtAv.Text = $"Antivirus: {avList[0].Name} (Inaktiv)";
+                    TxtAv.Foreground = Brushes.Orange;
+                }
+            }
+        }
+
+        private List<AvInfo> GetInstalledAntivirus()
+        {
+            var list = new List<AvInfo>();
+
+            try
+            {
+                using ManagementObjectSearcher searcher = new(@"root\SecurityCenter2", "SELECT * FROM AntivirusProduct");
+                foreach (ManagementBaseObject mo in searcher.Get())
+                {
+                    string name = mo["displayName"]?.ToString() ?? "Unbekanntes AV";
+                    uint state = 0;
+                    if (mo["productState"] != null && uint.TryParse(mo["productState"].ToString(), out uint parsedState))
+                    {
+                        state = parsedState;
+                    }
+
+                    bool isActive = (state & 0x1000) != 0 || (state & 0x010000) != 0 || ((state >> 8) & 0x10) != 0;
+
+                    list.Add(new AvInfo
+                    {
+                        Name = name,
+                        IsActive = isActive,
+                        Status = isActive ? "Aktiv (Echtzeitschutz An)" : "Inaktiv / Ausgeschaltet"
+                    });
+                }
+            }
+            catch
+            {
+                // Fallback for Windows Server / WMI restriction
+            }
+
+            if (list.Count == 0)
+            {
+                try
+                {
+                    using ManagementObjectSearcher defenderSearcher = new(@"root\Microsoft\Windows\Defender", "SELECT RealTimeProtectionEnabled FROM MSFT_MpComputerStatus");
+                    foreach (ManagementBaseObject mo in defenderSearcher.Get())
+                    {
+                        bool rt = Convert.ToBoolean(mo["RealTimeProtectionEnabled"]);
+                        list.Add(new AvInfo { Name = "Windows Defender", IsActive = rt, Status = rt ? "Aktiv (Echtzeitschutz An)" : "Inaktiv" });
+                        break;
+                    }
+                }
+                catch
+                {
+                    bool isDefenderProc = Process.GetProcessesByName("MsMpEng").Length > 0;
+                    list.Add(new AvInfo
+                    {
+                        Name = "Windows Defender",
+                        IsActive = isDefenderProc,
+                        Status = isDefenderProc ? "Aktiv (Dienst läuft)" : "Unbekannt / Rechte fehlen"
+                    });
+                }
+            }
+
+            return list;
+        }
+
+        private void LoadFirewallAndPortInfo()
+        {
+            var (summary, blockedRules) = GetFirewallAndBlockedRules();
+            TxtFwProfiles.Text = $"Firewall-Profil-Status: {summary}";
+            TxtFirewall.Text = $"Firewall: {summary}";
+
+            if (blockedRules.Count == 0)
+            {
+                GridBlockedRules.ItemsSource = null;
+                TxtNoBlockedRules.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                GridBlockedRules.ItemsSource = blockedRules;
+                TxtNoBlockedRules.Visibility = Visibility.Collapsed;
+            }
+
+            HashSet<int> listeningTcpPorts = new();
+            try
+            {
+                var tcpListeners = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+                foreach (var endpoint in tcpListeners)
+                {
+                    listeningTcpPorts.Add(endpoint.Port);
+                }
+            }
+            catch { }
+
+            var standardPortsToTest = new (int port, string desc, string proto)[]
+            {
+                (80, "HTTP Web-Server", "TCP"),
+                (443, "HTTPS Web-Server", "TCP"),
+                (3389, "RDP Remote Desktop", "TCP"),
+                (445, "SMB Dateifreigabe", "TCP"),
+                (135, "RPC Endpoint Mapper", "TCP"),
+                (139, "NetBIOS Session Service", "TCP"),
+                (21, "FTP Dateiübertragung", "TCP"),
+                (22, "SSH Fernwartung", "TCP"),
+                (53, "DNS Name Service", "UDP/TCP"),
+                (8080, "Web-Proxy / HelloCloud", "TCP"),
+                (1433, "MSSQL Datenbank", "TCP"),
+                (3306, "MySQL Datenbank", "TCP")
+            };
+
+            var portStatusList = new List<PortStatusInfo>();
+            foreach (var p in standardPortsToTest)
+            {
+                var blockingRule = blockedRules.FirstOrDefault(r => IsPortInRange(r.Ports, p.port));
+                bool isListening = listeningTcpPorts.Contains(p.port);
+
+                string status;
+                string details;
+
+                if (blockingRule != null)
+                {
+                    status = "Gesperrt (Firewall)";
+                    details = $"Blockiert durch '{blockingRule.RuleName}' ({blockingRule.Direction})";
+                }
+                else if (isListening)
+                {
+                    status = "In Benutzung";
+                    details = "Lokaler Dienst lauscht auf Port";
+                }
+                else
+                {
+                    status = "Frei / Offen";
+                    details = "Keine Blockregel aktiv";
+                }
+
+                portStatusList.Add(new PortStatusInfo
+                {
+                    Port = p.port,
+                    Description = p.desc,
+                    Protocol = p.proto,
+                    Status = status,
+                    Details = details
+                });
+            }
+
+            GridStandardPorts.ItemsSource = portStatusList;
+        }
+
+        private (string profileSummary, List<FirewallRuleInfo> blockedRules) GetFirewallAndBlockedRules()
+        {
+            var rules = new List<FirewallRuleInfo>();
+            string summary = "Status unbekannt";
+
+            try
+            {
+                Type? fwType = Type.GetTypeFromProgID("HNetCfg.FwPolicy2");
+                if (fwType != null)
+                {
+                    dynamic fwPolicy = Activator.CreateInstance(fwType)!;
+                    bool domain = fwPolicy.FirewallEnabled(1);
+                    bool privateFw = fwPolicy.FirewallEnabled(2);
+                    bool publicFw = fwPolicy.FirewallEnabled(4);
+
+                    summary = $"Domain: {(domain ? "Aktiv" : "Aus")}, Privat: {(privateFw ? "Aktiv" : "Aus")}, Öffentlich: {(publicFw ? "Aktiv" : "Aus")}";
+
+                    foreach (dynamic rule in fwPolicy.Rules)
+                    {
+                        if (rule.Enabled && rule.Action == 0) // Action 0 == Block
+                        {
+                            string localPorts = rule.LocalPorts?.ToString() ?? "";
+                            string name = rule.Name?.ToString() ?? "Unbenannte Regel";
+                            int dir = Convert.ToInt32(rule.Direction);
+                            int proto = Convert.ToInt32(rule.Protocol);
+
+                            string dirStr = dir == 1 ? "Eingehend" : (dir == 2 ? "Ausgehend" : "Beide");
+                            string protoStr = proto == 6 ? "TCP" : (proto == 17 ? "UDP" : "Alle");
+
+                            if (!string.IsNullOrWhiteSpace(localPorts))
+                            {
+                                rules.Add(new FirewallRuleInfo
+                                {
+                                    RuleName = name,
+                                    Direction = dirStr,
+                                    Protocol = protoStr,
+                                    Ports = localPorts
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                summary = $"Eingeschränkt ({ex.Message})";
+            }
+
+            return (summary, rules);
+        }
+
+        private static bool IsPortInRange(string? portSpec, int targetPort)
+        {
+            if (string.IsNullOrWhiteSpace(portSpec)) return false;
+            if (portSpec.Trim() == "*") return true;
+
+            string[] parts = portSpec.Split(',');
+            foreach (var part in parts)
+            {
+                string p = part.Trim();
+                if (int.TryParse(p, out int singlePort) && singlePort == targetPort) return true;
+                if (p.Contains('-'))
+                {
+                    var rangeParts = p.Split('-');
+                    if (rangeParts.Length == 2 && int.TryParse(rangeParts[0], out int minPort) && int.TryParse(rangeParts[1], out int maxPort))
+                    {
+                        if (targetPort >= minPort && targetPort <= maxPort) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private void BtnCheckPort_Click(object sender, RoutedEventArgs e)
+        {
+            if (!int.TryParse(TxtCheckPort.Text.Trim(), out int port) || port < 1 || port > 65535)
+            {
+                TxtCheckPortResult.Text = "Fehler: Ungültige Portnummer (1 - 65535 eingeben).";
+                TxtCheckPortResult.Foreground = Brushes.Red;
+                return;
+            }
+
+            var (_, blockedRules) = GetFirewallAndBlockedRules();
+            var blockingRule = blockedRules.FirstOrDefault(r => IsPortInRange(r.Ports, port));
+
+            bool isListening = false;
+            try
+            {
+                isListening = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(l => l.Port == port);
+            }
+            catch { }
+
+            if (blockingRule != null)
+            {
+                TxtCheckPortResult.Text = $"Port {port} ist GESPERRT durch Firewall-Regel '{blockingRule.RuleName}' ({blockingRule.Direction}, {blockingRule.Protocol}).";
+                TxtCheckPortResult.Foreground = Brushes.Red;
+            }
+            else if (isListening)
+            {
+                TxtCheckPortResult.Text = $"Port {port} ist OFFEN & IN BENUTZUNG (Ein lokaler Dienst lauscht).";
+                TxtCheckPortResult.Foreground = Brushes.Orange;
+            }
+            else
+            {
+                TxtCheckPortResult.Text = $"Port {port} ist FREI (Keine Firewall-Sperrregel & kein lauschender Dienst).";
+                TxtCheckPortResult.Foreground = Brushes.Green;
+            }
         }
 
         private void UpdateMetrics(object? sender, EventArgs e)
