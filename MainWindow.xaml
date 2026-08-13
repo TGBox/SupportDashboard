@@ -9,7 +9,8 @@
         TextElement.FontSize="14"
         Background="{DynamicResource MaterialDesignPaper}"
         FontFamily="{materialDesign:MaterialDesignFont}"
-        Title="Support Dashboard" Height="800" Width="1100">
+        Title="Support Dashboard" Height="900" Width="1100"
+        WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
         <!-- Dynamische Stile für automatischen Hell/Dunkel-Wechsel aller UI-Komponenten -->
@@ -125,6 +126,7 @@
         <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,15">
             <TextBlock Text="Kunden System-Dashboard" FontSize="24" FontWeight="Bold" DockPanel.Dock="Left"/>
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button Click="BtnExportPdf_Click" Content="📄 PDF Exportieren" Margin="0,0,20,0" Padding="12,4" Height="32" Cursor="Hand" Background="#1976D2" Foreground="White" BorderThickness="0" FontWeight="SemiBold"/>
                 <TextBlock Text="Dark Mode" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <ToggleButton Click="ToggleTheme_Click" Width="44" Height="24" Cursor="Hand">
                     <ToggleButton.Template>

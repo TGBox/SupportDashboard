@@ -48,6 +48,7 @@ namespace SupportDashboard
     {
         private readonly DispatcherTimer _timer;
         private long _lastBytesReceived;
+        private readonly List<DeviceInfo> _devicesList = new();
 
         private readonly ObservableCollection<double> _ramData = new();
         private readonly ObservableCollection<double> _cpuData = new();
@@ -95,6 +96,57 @@ namespace SupportDashboard
             var theme = paletteHelper.GetTheme();
             theme.SetBaseTheme(theme.GetBaseTheme() == BaseTheme.Dark ? BaseTheme.Light : BaseTheme.Dark);
             paletteHelper.SetTheme(theme);
+        }
+
+        private void BtnExportPdf_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    FileName = $"SupportReport_{DateTime.Now:yyyy-MM-dd_HHmmss}.pdf",
+                    DefaultExt = ".pdf",
+                    Filter = "PDF Dokument (*.pdf)|*.pdf"
+                };
+
+                if (dialog.ShowDialog() == true)
+                {
+                    var reportData = new DashboardReportData
+                    {
+                        OsInfo = TxtOs.Text,
+                        Hostname = TxtHost.Text,
+                        StorageInfo = TxtStorage.Text,
+                        UserInfo = TxtUser.Text,
+                        AdminInfo = TxtAdmin.Text,
+                        UptimeInfo = TxtUptime.Text,
+                        WindowsUpdateInfo = TxtUpdate.Text,
+                        LocalIp = TxtLocalIp.Text,
+                        WanIp = TxtWanIp.Text,
+                        PingInfo = TxtPing.Text,
+                        AntivirusSummary = TxtAv.Text,
+                        FirewallSummary = TxtFirewall.Text,
+                        HelloCloudStatus = TxtHelloCloud.Text,
+                        AvProducts = (GridAvProducts.ItemsSource as List<AvInfo>) ?? new List<AvInfo>(),
+                        BlockedRules = (GridBlockedRules.ItemsSource as List<FirewallRuleInfo>) ?? new List<FirewallRuleInfo>(),
+                        SupportPorts = (GridStandardPorts.ItemsSource as List<PortStatusInfo>) ?? new List<PortStatusInfo>(),
+                        Devices = _devicesList
+                    };
+
+                    PdfExporter.GeneratePdf(dialog.FileName, reportData);
+
+                    var result = MessageBox.Show($"PDF-Bericht erfolgreich gespeichert unter:\n{dialog.FileName}\n\nMöchten Sie die Datei jetzt öffnen?",
+                        "PDF Export Erfolgreich", MessageBoxButton.YesNo, MessageBoxImage.Information);
+
+                    if (result == MessageBoxResult.Yes)
+                    {
+                        Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Fehler beim Erstellen des PDF-Berichts:\n{ex.Message}", "Fehler", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private async void LoadStaticAndAsyncData()
@@ -528,6 +580,7 @@ namespace SupportDashboard
         private void LoadDevices()
         {
             var devices = new List<dynamic>();
+            _devicesList.Clear();
             string query = "SELECT DeviceName, DeviceClass, DriverVersion, DriverDate FROM Win32_PnPSignedDriver WHERE DeviceClass = 'Image' OR DeviceClass = 'Printer' OR DeviceClass = 'MTD' OR DeviceClass = 'SmartCardReader'";
 
             try
@@ -537,13 +590,24 @@ namespace SupportDashboard
                 {
                     string? dateStr = obj["DriverDate"]?.ToString();
                     string parsedDate = dateStr?.Length >= 8 ? $"{dateStr[..4]}-{dateStr[4..6]}-{dateStr[6..8]}" : "Unbekannt";
+                    string name = obj["DeviceName"]?.ToString() ?? "Unbekannt";
+                    string type = obj["DeviceClass"]?.ToString() ?? "Unbekannt";
+                    string version = obj["DriverVersion"]?.ToString() ?? "-";
 
                     devices.Add(new
                     {
-                        Gerät = obj["DeviceName"]?.ToString() ?? "Unbekannt",
-                        Typ = obj["DeviceClass"]?.ToString() ?? "Unbekannt",
-                        Version = obj["DriverVersion"]?.ToString() ?? "-",
+                        Gerät = name,
+                        Typ = type,
+                        Version = version,
                         TreiberDatum = parsedDate
+                    });
+
+                    _devicesList.Add(new DeviceInfo
+                    {
+                        Name = name,
+                        Type = type,
+                        DriverVersion = version,
+                        DriverDate = parsedDate
                     });
                 }
                 
