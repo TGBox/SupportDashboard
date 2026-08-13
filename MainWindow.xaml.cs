@@ -56,6 +56,10 @@ namespace SupportDashboard
         public ISeries[] ResourceSeries { get; set; }
         public ISeries[] NetworkSeries { get; set; }
 
+        private static readonly Brush StatusGreen = (SolidColorBrush)new BrushConverter().ConvertFrom("#4CAF50")!;
+        private static readonly Brush StatusRed = (SolidColorBrush)new BrushConverter().ConvertFrom("#F44336")!;
+        private static readonly Brush StatusOrange = (SolidColorBrush)new BrushConverter().ConvertFrom("#FF9800")!;
+
         [DllImport("advapi32.dll", SetLastError = true)]
         private static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess, out IntPtr tokenHandle);
 
@@ -128,7 +132,7 @@ namespace SupportDashboard
             if (avList.Count == 0)
             {
                 TxtAv.Text = "Antivirus: Keines erkannt";
-                TxtAv.Foreground = Brushes.Red;
+                TxtAv.Foreground = StatusRed;
                 GridAvProducts.ItemsSource = null;
                 TxtNoAv.Visibility = Visibility.Visible;
             }
@@ -141,12 +145,12 @@ namespace SupportDashboard
                 if (activeAv != null)
                 {
                     TxtAv.Text = $"Antivirus: {activeAv.Name} ({activeAv.Status})";
-                    TxtAv.Foreground = Brushes.Green;
+                    TxtAv.Foreground = StatusGreen;
                 }
                 else
                 {
                     TxtAv.Text = $"Antivirus: {avList[0].Name} (Inaktiv)";
-                    TxtAv.Foreground = Brushes.Orange;
+                    TxtAv.Foreground = StatusOrange;
                 }
             }
         }
@@ -369,7 +373,7 @@ namespace SupportDashboard
             if (!int.TryParse(TxtCheckPort.Text.Trim(), out int port) || port < 1 || port > 65535)
             {
                 TxtCheckPortResult.Text = "Fehler: Ungültige Portnummer (1 - 65535 eingeben).";
-                TxtCheckPortResult.Foreground = Brushes.Red;
+                TxtCheckPortResult.Foreground = StatusRed;
                 return;
             }
 
@@ -386,17 +390,17 @@ namespace SupportDashboard
             if (blockingRule != null)
             {
                 TxtCheckPortResult.Text = $"Port {port} ist GESPERRT durch Firewall-Regel '{blockingRule.RuleName}' ({blockingRule.Direction}, {blockingRule.Protocol}).";
-                TxtCheckPortResult.Foreground = Brushes.Red;
+                TxtCheckPortResult.Foreground = StatusRed;
             }
             else if (isListening)
             {
                 TxtCheckPortResult.Text = $"Port {port} ist OFFEN & IN BENUTZUNG (Ein lokaler Dienst lauscht).";
-                TxtCheckPortResult.Foreground = Brushes.Orange;
+                TxtCheckPortResult.Foreground = StatusOrange;
             }
             else
             {
                 TxtCheckPortResult.Text = $"Port {port} ist FREI (Keine Firewall-Sperrregel & kein lauschender Dienst).";
-                TxtCheckPortResult.Foreground = Brushes.Green;
+                TxtCheckPortResult.Foreground = StatusGreen;
             }
         }
 
@@ -452,12 +456,12 @@ namespace SupportDashboard
             {
                 bool isHcAdmin = IsProcessElevated(hcProcess);
                 TxtHelloCloud.Text = $"HelloCloud.exe: Läuft {(isHcAdmin ? "(als Admin)" : "(nicht als Admin)")}";
-                TxtHelloCloud.Foreground = Brushes.Green;
+                TxtHelloCloud.Foreground = StatusGreen;
             }
             else
             {
                 TxtHelloCloud.Text = "HelloCloud.exe: Läuft nicht";
-                TxtHelloCloud.Foreground = Brushes.Red;
+                TxtHelloCloud.Foreground = StatusRed;
             }
         }
 
