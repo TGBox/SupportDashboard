@@ -1,0 +1,9 @@
+# 1. Zertifikat erstellen
+$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=SupportDashboard Signing" -CertStoreLocation C:\Users\droesch\Documents\Zertifikat
+
+# 2. PFX-Datei mit Passwort exportieren (für Signtool)
+$password = ConvertTo-SecureString -String "SupportDashboard!" -Force -AsPlainText
+Export-PfxCertificate -Cert $cert -FilePath "C:\Users\droesch\Documents\Zertifikat\SupportDashboardCert.pfx" -Password $password
+
+# 3. Öffentliches Zertifikat exportieren (muss auf Ziel-PCs installiert werden)
+Export-Certificate -Cert $cert -FilePath "C:\Users\droesch\Documents\Zertifikat\SupportDashboardCert.cer"
