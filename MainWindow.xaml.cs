@@ -362,7 +362,7 @@ namespace SupportDashboard
                     bool privateFw = fwPolicy.FirewallEnabled(2);
                     bool publicFw = fwPolicy.FirewallEnabled(4);
 
-                    summary = $"Domain: {(domain ? "Aktiv" : "Aus")}, Privat: {(privateFw ? "Aktiv" : "Aus")}, Öffentlich: {(publicFw ? "Aktiv" : "Aus")}";
+                    summary = $"Domain: {(domain ? "Aktiv" : "Aus")},\nPrivat: {(privateFw ? "Aktiv" : "Aus")},\nÖffentlich: {(publicFw ? "Aktiv" : "Aus")}";
 
                     foreach (dynamic rule in fwPolicy.Rules)
                     {
